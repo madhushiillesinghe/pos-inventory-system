@@ -1,0 +1,15 @@
+global using System;
+global using System.Collections.Generic;
+global using System.Data;
+global using System.Drawing;
+global using System.Globalization;
+global using System.IO;
+global using System.Linq;
+global using System.Text;
+global using System.Windows.Forms;
+global using YasiruMotorsPOS.Core;
+global using YasiruMotorsPOS.Data;
+global using YasiruMotorsPOS.UI;
+global using YasiruMotorsPOS.Forms;
+global using YasiruMotorsPOS.Reports;
+global using YasiruMotorsPOS.Printing;

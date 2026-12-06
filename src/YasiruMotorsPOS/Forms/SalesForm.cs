@@ -498,10 +498,17 @@ public class SalesForm : Form
             {
                 var c = new CartItem
                 {
-                    ProductId = Conv.Str(r["ProductId"]), Sku = Conv.Str(r["SKU"]), PartNo = Conv.Str(r["PartNumber"]),
-                    Name = Conv.Str(r["ProductName"]), Qty = Conv.Int(r["Quantity"]), UnitPrice = Conv.Dec(r["UnitPrice"]),
-                    Discount = Conv.Dec(r["DiscountAmount"]), RetailPrice = Conv.Dec(r["SellingPrice"]),
-                    WholesalePrice = Conv.Dec(r["WholesalePrice"]), CostPrice = Conv.Dec(r["CostPrice"]), Stock = Conv.Int(r["CurrentStock"])
+                    ProductId = Conv.Str(r["ProductId"]),
+                    Sku = Conv.Str(r["SKU"]),
+                    PartNo = Conv.Str(r["PartNumber"]),
+                    Name = Conv.Str(r["ProductName"]),
+                    Qty = Conv.Int(r["Quantity"]),
+                    UnitPrice = Conv.Dec(r["UnitPrice"]),
+                    Discount = Conv.Dec(r["DiscountAmount"]),
+                    RetailPrice = Conv.Dec(r["SellingPrice"]),
+                    WholesalePrice = Conv.Dec(r["WholesalePrice"]),
+                    CostPrice = Conv.Dec(r["CostPrice"]),
+                    Stock = Conv.Int(r["CurrentStock"])
                 };
                 if (c.Qty > c.Stock) warnings.Add($"{c.Name}: held {c.Qty}, stock now {c.Stock}");
                 _cart.Add(c);
@@ -648,7 +655,7 @@ public class SalesForm : Form
         }
         else if (MessageBox.Show(msg + "\n\nPrint invoice?", "Sale Completed", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
         {
-            Ui.Try(() => InvoicePrinter.Print(invoice, false));
+            Ui.Try(() => InvoicePrinter.Print(invoice, false, true));   // manual print: let the user choose the printer
         }
         NewSale(false);
         _picker.Search();
@@ -663,7 +670,7 @@ public class SalesForm : Form
         else
             inv = InputDialog.AskText(this, "Reprint Invoice", "Invoice number (e.g. INV-000012):", _lastInvoice ?? "INV-");
         if (string.IsNullOrWhiteSpace(inv)) return;
-        Ui.Try(() => InvoicePrinter.Print(inv.Trim().ToUpperInvariant(), true));
+        Ui.Try(() => InvoicePrinter.Print(inv.Trim().ToUpperInvariant(), true, true));
     }
 
     // ================= keyboard =================

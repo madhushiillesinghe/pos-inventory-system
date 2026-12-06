@@ -43,7 +43,10 @@ public class MainForm : Form
         top.Controls.Add(new Label
         {
             Text = $"Logged in: {Session.User.FullName}  ({Session.User.Role})",
-            Dock = DockStyle.Fill, ForeColor = Color.White, Font = Theme.BodyBold, TextAlign = ContentAlignment.MiddleRight
+            Dock = DockStyle.Fill,
+            ForeColor = Color.White,
+            Font = Theme.BodyBold,
+            TextAlign = ContentAlignment.MiddleRight
         }, 1, 0);
         top.Controls.Add(_clock, 2, 0);
         var logout = Ui.Btn("Logout", Color.FromArgb(127, 29, 29), (s, e) => Logout(), 90, 32);
@@ -53,8 +56,13 @@ public class MainForm : Form
         // ---- side menu
         _menu = new FlowLayoutPanel
         {
-            Dock = DockStyle.Left, Width = 230, BackColor = Theme.Sidebar, FlowDirection = FlowDirection.TopDown,
-            WrapContents = false, AutoScroll = true, Padding = new Padding(0, 10, 0, 10)
+            Dock = DockStyle.Left,
+            Width = 230,
+            BackColor = Theme.Sidebar,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoScroll = true,
+            Padding = new Padding(0, 10, 0, 10)
         };
 
         Section("MAIN");
@@ -95,8 +103,14 @@ public class MainForm : Form
         if (adminOnly && !Session.IsAdmin) return;
         _menu.Controls.Add(new Label
         {
-            Text = title, ForeColor = Color.FromArgb(100, 116, 139), Font = Theme.F(8.5f, FontStyle.Bold),
-            AutoSize = false, Width = 190, Height = 26, TextAlign = ContentAlignment.BottomLeft, Margin = new Padding(16, 8, 0, 2)
+            Text = title,
+            ForeColor = Color.FromArgb(100, 116, 139),
+            Font = Theme.F(8.5f, FontStyle.Bold),
+            AutoSize = false,
+            Width = 190,
+            Height = 26,
+            TextAlign = ContentAlignment.BottomLeft,
+            Margin = new Padding(16, 8, 0, 2)
         });
     }
 
@@ -106,9 +120,17 @@ public class MainForm : Form
         var item = new NavItem { Key = key, Text = text, Create = create, AdminOnly = adminOnly, KeepAlive = keepAlive };
         var b = new Button
         {
-            Text = "   " + text, Width = 205, Height = 38, FlatStyle = FlatStyle.Flat, ForeColor = Theme.SidebarText,
-            BackColor = Theme.Sidebar, TextAlign = ContentAlignment.MiddleLeft, Font = Theme.Body, Cursor = Cursors.Hand,
-            Margin = new Padding(4, 1, 4, 1), UseVisualStyleBackColor = false
+            Text = "   " + text,
+            Width = 205,
+            Height = 38,
+            FlatStyle = FlatStyle.Flat,
+            ForeColor = Theme.SidebarText,
+            BackColor = Theme.Sidebar,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = Theme.Body,
+            Cursor = Cursors.Hand,
+            Margin = new Padding(4, 1, 4, 1),
+            UseVisualStyleBackColor = false
         };
         b.FlatAppearance.BorderSize = 0;
         b.FlatAppearance.MouseOverBackColor = Theme.SidebarHover;
@@ -178,7 +200,7 @@ public class MainForm : Form
         if (!LogoutRequested && e.CloseReason == CloseReason.UserClosing)
         {
             if (PosHasItems() && !Ui.Confirm("There are items in the current sale. Exit anyway?")) { e.Cancel = true; return; }
-            if (!Ui.Confirm("Exit Yasiru Motors POS?")) { e.Cancel = true; return; }
+            if (!Ui.Confirm($"Exit {AppConfig.Settings.ShopName} POS?")) { e.Cancel = true; return; }
         }
         _timer.Stop();
         base.OnFormClosing(e);

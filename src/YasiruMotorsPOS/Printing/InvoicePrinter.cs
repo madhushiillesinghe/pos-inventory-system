@@ -12,9 +12,23 @@ public static class InvoicePrinter
         public bool Center, Separator;
     }
 
-    public static void Print(string invoiceNo, bool preview)
+    /// <param name="preview">true = open print preview; false = print straight away.</param>
+    /// <param name="choosePrinter">true = show the Windows Print dialog first so the user can pick the printer.</param>
+    public static void Print(string invoiceNo, bool preview, bool choosePrinter = false)
     {
+        if (PrinterSettings.InstalledPrinters.Count == 0)
+            throw new BusinessException("No printer is installed on this PC.\n\nAdd a printer in Windows: Settings > Bluetooth & devices > Printers & scanners, then try again.");
+
         using var doc = BuildDocument(invoiceNo);
+        EnsureValidPrinter(doc);
+        ApplyPrinterPaper(doc);
+
+        if (choosePrinter)
+        {
+            using var pd = new PrintDialog { Document = doc, UseEXDialog = true, AllowSomePages = false, AllowSelection = false };
+            if (pd.ShowDialog() != DialogResult.OK) return;   // user cancelled
+        }
+
         if (preview)
         {
             using var dlg = new PrintPreviewDialog { Document = doc, Width = 520, Height = 760, StartPosition = FormStartPosition.CenterScreen };
@@ -22,8 +36,55 @@ public static class InvoicePrinter
         }
         else
         {
-            doc.Print();
+            try { doc.Print(); }
+            catch (InvalidPrinterException)
+            {
+                throw new BusinessException("The selected printer is not available.\n\nCheck that it is turned on and connected, or choose another printer in Shop Settings.");
+            }
+            catch (Exception ex) when (ex is not BusinessException)
+            {
+                // "A StartDocPrinter call was not issued" etc. - usually the driver rejected the custom receipt paper size.
+                // Retry once with the printer's own default paper (the receipt is drawn at the left, so it still prints).
+                try
+                {
+                    doc.DefaultPageSettings.PaperSize = doc.PrinterSettings.DefaultPageSettings.PaperSize;
+                    doc.Print();
+                }
+                catch (Exception)
+                {
+                    throw new BusinessException(
+                        "Windows could not start the print job on \"" + doc.PrinterSettings.PrinterName + "\".\n\n" +
+                        "Please check:\n" +
+                        "1. The printer is turned on, connected and not offline / paused.\n" +
+                        "2. It is not a virtual printer (OneNote, XPS, PDF) set as the default.\n" +
+                        "3. Clear the print queue and restart the \"Print Spooler\" service.\n\n" +
+                        "Details: " + ex.Message);
+                }
+            }
         }
+    }
+
+    /// <summary>Uses a paper size defined by the printer driver when its width matches the receipt roll (58/80 mm) - drivers often reject custom sizes.</summary>
+    private static void ApplyPrinterPaper(PrintDocument doc)
+    {
+        try
+        {
+            var cur = doc.DefaultPageSettings.PaperSize;
+            foreach (PaperSize ps in doc.PrinterSettings.PaperSizes)
+            {
+                if (Math.Abs(ps.Width - cur.Width) <= 15) { doc.DefaultPageSettings.PaperSize = ps; return; }
+            }
+        }
+        catch { /* keep the custom size */ }
+    }
+
+    /// <summary>If the printer saved in Shop Settings was removed/renamed, fall back to the Windows default printer.</summary>
+    private static void EnsureValidPrinter(PrintDocument doc)
+    {
+        if (doc.PrinterSettings.IsValid) return;
+        var def = new PrinterSettings();                       // Windows default printer
+        if (def.IsValid) { doc.PrinterSettings.PrinterName = def.PrinterName; return; }
+        doc.PrinterSettings.PrinterName = PrinterSettings.InstalledPrinters[0];
     }
 
     /// <summary>Builds the receipt as a PrintDocument (used for printing and preview).</summary>
@@ -51,7 +112,9 @@ public static class InvoicePrinter
         void Sep() => lines.Add(new Line { Separator = true, Font = fBody });
 
         C(st.ShopName, fTitle);
-        if (!string.IsNullOrWhiteSpace(st.ShopAddress)) C(st.ShopAddress, fBody);
+        if (!string.IsNullOrWhiteSpace(st.ShopAddress))
+            foreach (var addr in st.ShopAddress.Split(new[] { '|', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                C(addr, fBody);
         if (!string.IsNullOrWhiteSpace(st.ShopPhone)) C("Tel: " + st.ShopPhone, fBody);
         C(Conv.Str(sale["Status"]) == "Completed" ? "SALES INVOICE" : "INVOICE - " + Conv.Str(sale["Status"]).ToUpper(), fBold);
         Sep();
@@ -113,7 +176,13 @@ public static class InvoicePrinter
         doc.PrintPage += (s, e) =>
         {
             var g = e.Graphics;
-            float x = margin, w = widthIn - margin * 2, y = margin;
+            // Receipt printers only print inside their "printing width" (e.g. 72 mm on an 80 mm roll), so anything drawn
+            // outside it is cut off. Use the width the driver reports; ReceiptPrintWidthMm in appsettings.json can override it.
+            float avail = e.PageSettings.PrintableArea.Width > 0 ? e.PageSettings.PrintableArea.Width : widthIn;
+            float usable = st.ReceiptPrintWidthMm > 0
+                ? (float)(st.ReceiptPrintWidthMm / 25.4 * 100)
+                : Math.Min(avail, widthIn * 0.88f);
+            float x = margin + (float)(st.ReceiptLeftOffsetMm / 25.4 * 100), w = usable - margin * 2, y = margin;
             using var pen = new Pen(Color.Black) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
             var sfCenter = new StringFormat { Alignment = StringAlignment.Center };
             var sfRight = new StringFormat { Alignment = StringAlignment.Far };

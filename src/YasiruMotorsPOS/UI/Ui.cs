@@ -342,10 +342,10 @@ public static class Ui
     }
 
     // ---------------- messages ----------------
-    public static void Info(string msg, string title = "Yasiru Motors POS") =>
+    public static void Info(string msg, string title = "Ajith Motors POS") =>
         MessageBox.Show(msg, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-    public static void Warn(string msg, string title = "Yasiru Motors POS") =>
+    public static void Warn(string msg, string title = "Ajith Motors POS") =>
         MessageBox.Show(msg, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
     public static void Error(string msg, string title = "Error") =>

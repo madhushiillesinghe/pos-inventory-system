@@ -12,7 +12,7 @@ public class LoginForm : Form
 
     public LoginForm()
     {
-        Text = "Yasiru Motors POS - Login";
+        Text = $"{AppConfig.Settings.ShopName} POS - Login";
         Size = new Size(880, 520);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;

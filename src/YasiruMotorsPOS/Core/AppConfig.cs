@@ -9,12 +9,16 @@ public class AppSettings
 {
     public string ConnectionString { get; set; } =
         "Server=.\\SQLEXPRESS;Database=YasiruMotorsPOS;Trusted_Connection=True;TrustServerCertificate=True;";
-    public string ShopName { get; set; } = "YASIRU MOTORS";
-    public string ShopAddress { get; set; } = "";
-    public string ShopPhone { get; set; } = "";
+    public string ShopName { get; set; } = "AJITH MOTORS";
+    public string ShopAddress { get; set; } = "Spare Parts & Service Dealer|B for David Pieris Motor Company (Pvt) Ltd.|Waththahena, Thalgaswala";
+    public string ShopPhone { get; set; } = "077 997 8979";
     public string ReceiptFooter { get; set; } = "Thank you! Come again.";
     public string ReceiptPrinterName { get; set; } = "";
     public int ReceiptPaperWidthMm { get; set; } = 80;
+    /// <summary>Width actually printed on the roll (mm). 0 = automatic. Lower it (e.g. 60) if the right side of the receipt is cut off.</summary>
+    public int ReceiptPrintWidthMm { get; set; } = 0;
+    /// <summary>Shifts the receipt to the right (+) or left (-) in mm if the left or right side is cut.</summary>
+    public int ReceiptLeftOffsetMm { get; set; } = 0;
     public bool AutoPrintInvoice { get; set; }
     public bool CreditRequiresAdminApproval { get; set; }
 }

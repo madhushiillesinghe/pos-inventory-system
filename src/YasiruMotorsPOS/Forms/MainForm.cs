@@ -68,6 +68,7 @@ public class MainForm : Form
         Section("MAIN");
         Nav("dashboard", "Dashboard", () => new DashboardForm(this), adminOnly: true);
         Nav("pos", "POS / Sales  (F1)", () => new SalesForm(), keepAlive: true);
+        Nav("salesreturn", "Sales Returns", () => new SalesReturnForm());
         Nav("stock", "Stock Search", () => new StockSearchForm());
         Nav("customers", "Customers", () => new CustomerManagementForm());
         Section("INVENTORY", true);
@@ -191,8 +192,38 @@ public class MainForm : Form
     {
         if (PosHasItems() && !Ui.Confirm("There are items in the current sale. Logout anyway? (Use Hold Bill to keep them.)")) return;
         if (!Ui.Confirm("Do you want to logout?")) return;
+        if (!RunBackup()) return;
         LogoutRequested = true;
         Close();
+    }
+
+    /// <summary>Backs up the database (shows a small "please wait" window). Returns false if the user cancels the logout after a failed backup.</summary>
+    private bool RunBackup()
+    {
+        if (!AppConfig.Settings.BackupOnLogout) return true;
+        Exception error = null;
+        using var dlg = new Form
+        {
+            Text = "Backup",
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent,
+            ControlBox = false,
+            ShowInTaskbar = false,
+            ClientSize = new Size(400, 100),
+            Font = Theme.Body,
+            BackColor = Color.White
+        };
+        dlg.Controls.Add(new ProgressBar { Style = ProgressBarStyle.Marquee, Dock = DockStyle.Bottom, Height = 18 });
+        dlg.Controls.Add(new Label { Text = "Backing up the database, please wait...", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter });
+        dlg.Shown += async (s, e) =>
+        {
+            try { await System.Threading.Tasks.Task.Run(() => BackupService.Run()); }
+            catch (Exception ex) { error = ex; }
+            dlg.Close();
+        };
+        dlg.ShowDialog(this);
+        if (error == null) return true;
+        return Ui.Confirm("The database backup FAILED:\n\n" + error.Message + "\n\nContinue anyway?", "Backup failed");
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
@@ -201,6 +232,7 @@ public class MainForm : Form
         {
             if (PosHasItems() && !Ui.Confirm("There are items in the current sale. Exit anyway?")) { e.Cancel = true; return; }
             if (!Ui.Confirm($"Exit {AppConfig.Settings.ShopName} POS?")) { e.Cancel = true; return; }
+            if (!RunBackup()) { e.Cancel = true; return; }
         }
         _timer.Stop();
         base.OnFormClosing(e);

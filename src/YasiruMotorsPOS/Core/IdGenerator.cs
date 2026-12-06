@@ -21,5 +21,6 @@ public static class IdGenerator
     public static string Customer(DbTx tx = null) => Next("Customers", "CustomerId", "C", 4, tx);
     public static string Grn(DbTx tx = null) => Next("GRN", "GRNNumber", "GRN-", 6, tx);
     public static string PurchaseReturn(DbTx tx = null) => Next("PurchaseReturns", "ReturnNumber", "PR-", 6, tx);
+    public static string SalesReturn(DbTx tx = null) => Next("SalesReturns", "ReturnNumber", "SR-", 6, tx);
     public static string Invoice(DbTx tx = null) => Next("Sales", "InvoiceNumber", "INV-", 6, tx);
 }

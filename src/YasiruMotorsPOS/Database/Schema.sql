@@ -286,28 +286,64 @@ CREATE TABLE dbo.StockMovements (
 );
 GO
 
+/* ---------- Sales returns (customer brings an item back) ---------- */
+IF OBJECT_ID('dbo.SalesReturns', 'U') IS NULL
+CREATE TABLE dbo.SalesReturns (
+    ReturnNumber   NVARCHAR(20)  NOT NULL PRIMARY KEY,                -- SR-000001
+    ReturnDate     DATETIME      NOT NULL DEFAULT GETDATE(),
+    InvoiceNumber  NVARCHAR(20)  NOT NULL REFERENCES dbo.Sales(InvoiceNumber),
+    CustomerId     NVARCHAR(10)  NOT NULL REFERENCES dbo.Customers(CustomerId),
+    TotalAmount    DECIMAL(18,2) NOT NULL,                            -- value of the returned goods
+    CreditReduced  DECIMAL(18,2) NOT NULL DEFAULT 0,                  -- taken off the customer's outstanding balance
+    CashRefund     DECIMAL(18,2) NOT NULL DEFAULT 0,                  -- paid back to the customer
+    Reason         NVARCHAR(250) NULL,
+    UserId         NVARCHAR(10)  NOT NULL REFERENCES dbo.Users(UserId)
+);
+GO
+IF OBJECT_ID('dbo.SalesReturnItems', 'U') IS NULL
+CREATE TABLE dbo.SalesReturnItems (
+    Id            INT IDENTITY(1,1) PRIMARY KEY,
+    ReturnNumber  NVARCHAR(20)  NOT NULL REFERENCES dbo.SalesReturns(ReturnNumber) ON DELETE CASCADE,
+    SaleItemId    INT           NOT NULL REFERENCES dbo.SaleItems(Id),
+    ProductId     NVARCHAR(12)  NOT NULL REFERENCES dbo.Products(ProductId),
+    Quantity      INT           NOT NULL CHECK (Quantity > 0),
+    UnitPrice     DECIMAL(18,2) NOT NULL,                             -- refund value per unit (after discounts)
+    CostPrice     DECIMAL(18,2) NOT NULL,
+    LineTotal     DECIMAL(18,2) NOT NULL                              -- refund value for the returned quantity
+);
+GO
+
 /* ---------- Views used by dashboard and reports ---------- */
 CREATE OR ALTER VIEW dbo.vw_SalesWithCost AS
 SELECT  s.InvoiceNumber, s.SaleDate, s.UserId, s.CustomerId, s.BikeNumber, s.PaymentMethod,
-        s.SubTotal, s.ItemDiscount, s.BillDiscount, s.NetTotal, s.CreditAmount,
-        ISNULL(c.Cogs, 0)                AS Cogs,
-        s.NetTotal - ISNULL(c.Cogs, 0)   AS GrossProfit
+        s.SubTotal, s.ItemDiscount, s.BillDiscount,
+        s.NetTotal - ISNULL(r.ReturnAmount, 0)                                   AS NetTotal,      -- net of sales returns
+        s.CreditAmount,
+        ISNULL(c.Cogs, 0) - ISNULL(r.ReturnCost, 0)                              AS Cogs,
+        (s.NetTotal - ISNULL(r.ReturnAmount, 0)) - (ISNULL(c.Cogs, 0) - ISNULL(r.ReturnCost, 0)) AS GrossProfit
 FROM dbo.Sales s
 OUTER APPLY (SELECT SUM(si.CostPrice * si.Quantity) AS Cogs
              FROM dbo.SaleItems si WHERE si.InvoiceNumber = s.InvoiceNumber) c
+OUTER APPLY (SELECT SUM(ri.LineTotal) AS ReturnAmount, SUM(ri.CostPrice * ri.Quantity) AS ReturnCost
+             FROM dbo.SalesReturnItems ri JOIN dbo.SalesReturns sr ON sr.ReturnNumber = ri.ReturnNumber
+             WHERE sr.InvoiceNumber = s.InvoiceNumber) r
 WHERE s.Status = 'Completed';
 GO
 
 /* One row per sold line; the bill discount is shared across lines
    so product / category totals add up to the invoice net totals. */
 CREATE OR ALTER VIEW dbo.vw_SaleLines AS
-SELECT  si.InvoiceNumber, s.SaleDate, si.ProductId, si.Quantity, si.UnitPrice, si.DiscountAmount,
+SELECT  si.InvoiceNumber, s.SaleDate, si.ProductId,
+        si.Quantity - ISNULL(r.Qty, 0)               AS Quantity,                -- net of sales returns
+        si.UnitPrice, si.DiscountAmount,
         CAST(si.LineTotal * CASE WHEN (s.SubTotal - s.ItemDiscount) > 0
                                  THEN s.NetTotal / (s.SubTotal - s.ItemDiscount) ELSE 0 END
-             AS DECIMAL(18,2))                       AS NetRevenue,
-        CAST(si.CostPrice * si.Quantity AS DECIMAL(18,2)) AS LineCost
+             - ISNULL(r.Amount, 0) AS DECIMAL(18,2)) AS NetRevenue,
+        CAST(si.CostPrice * (si.Quantity - ISNULL(r.Qty, 0)) AS DECIMAL(18,2)) AS LineCost
 FROM dbo.SaleItems si
 JOIN dbo.Sales s ON s.InvoiceNumber = si.InvoiceNumber
+OUTER APPLY (SELECT SUM(Quantity) AS Qty, SUM(LineTotal) AS Amount
+             FROM dbo.SalesReturnItems WHERE SaleItemId = si.Id) r
 WHERE s.Status = 'Completed';
 GO
 

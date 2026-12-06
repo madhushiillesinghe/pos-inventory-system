@@ -10,8 +10,8 @@ public class AppSettings
     public string ConnectionString { get; set; } =
         "Server=.\\SQLEXPRESS;Database=YasiruMotorsPOS;Trusted_Connection=True;TrustServerCertificate=True;";
     public string ShopName { get; set; } = "AJITH MOTORS";
-    public string ShopAddress { get; set; } = "Spare Parts & Service Dealer|B for David Pieris Motor Company (Pvt) Ltd.|Waththahena, Thalgaswala";
-    public string ShopPhone { get; set; } = "077 997 8979";
+    public string ShopAddress { get; set; } = "";
+    public string ShopPhone { get; set; } = "";
     public string ReceiptFooter { get; set; } = "Thank you! Come again.";
     public string ReceiptPrinterName { get; set; } = "";
     public int ReceiptPaperWidthMm { get; set; } = 80;
@@ -20,6 +20,14 @@ public class AppSettings
     /// <summary>Shifts the receipt to the right (+) or left (-) in mm if the left or right side is cut.</summary>
     public int ReceiptLeftOffsetMm { get; set; } = 0;
     public bool AutoPrintInvoice { get; set; }
+    /// <summary>Back up the database every time a user logs out / exits.</summary>
+    public bool BackupOnLogout { get; set; } = true;
+    /// <summary>Folder (on the SQL Server PC) where .bak files are saved.</summary>
+    public string BackupFolder { get; set; } = @"C:\POS_Backups";
+    /// <summary>Optional second folder (USB drive, OneDrive, Google Drive...) that also receives a copy of every backup.</summary>
+    public string BackupCopyFolder { get; set; } = "";
+    /// <summary>How many of the newest backups to keep (older ones are deleted).</summary>
+    public int BackupKeepCount { get; set; } = 30;
     public bool CreditRequiresAdminApproval { get; set; }
 }
 
